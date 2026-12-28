@@ -189,37 +189,41 @@ export function HomeScreen({
         </button>
       </div>
 
-      {/* Promo Hero Banner — Exact Figma specs */}
+      {/* Promo Hero Banner */}
       <section
         aria-label="عرض أول أوردر"
-        className="relative w-full max-w-[361px] mx-auto h-[140px] mt-8 rounded-[16px] bg-gradient-to-l from-[#101836] to-[#0B1026] overflow-visible flex items-center justify-start pr-4 pl-2"
+        className="mt-8 w-full overflow-hidden rounded-[16px] bg-gradient-to-l from-[#101836] to-[#0B1026]"
       >
-        {/* Burger Image - Exact Figma coordinates: W:213 H:142 X:-46 Y:-22 */}
-        <img
-          src={HERO_BURGER_IMAGE}
-          alt="عرض أول أوردر"
-          className="absolute w-[213px] h-[142px] -left-[46px] -top-[22px] object-contain pointer-events-none select-none z-10 drop-shadow-2xl"
-        />
+        <div className="flex min-h-35 items-center justify-between gap-3 p-4 sm:gap-4">
+          {/* RTL text & CTA column (right side) */}
+          <div className="flex min-w-0 flex-1 flex-col items-start text-right">
+            <span className="mb-0.5 text-[12px] font-normal text-white/90">
+              عرض أول أوردر
+            </span>
+            <h2 className="mb-1 text-balance text-base font-bold leading-snug text-white sm:text-[18px]">
+              خصم 30% على طلبك الأول
+            </h2>
+            <span className="mb-2.5 text-[11px] font-medium text-[#F77F00]" dir="rtl">
+              استخدم كود: <span dir="ltr">HATLY30</span>
+            </span>
+            <button
+              type="button"
+              onClick={onApplyPromoFromBanner}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E63946] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#d62f3c] active:scale-95 cursor-pointer"
+            >
+              <span>اطلب دلوقتي</span>
+              <span aria-hidden="true">←</span>
+            </button>
+          </div>
 
-        {/* RTL Text & CTA Column - Always above image */}
-        <div className="relative z-20 flex flex-col items-start text-right justify-center h-full">
-          <span className="text-white/90 text-[12px] font-normal mb-0.5">
-            عرض أول أوردر
-          </span>
-          <h2 className="text-white text-[18px] font-bold leading-tight whitespace-nowrap mb-1">
-            خصم 30% على طلبك الأول
-          </h2>
-          <span className="text-[#F77F00] text-[11px] font-medium mb-2.5" dir="rtl">
-            استخدم كود: <span dir="ltr">HATLY30</span>
-          </span>
-          <button
-            type="button"
-            onClick={onApplyPromoFromBanner}
-            className="inline-flex items-center gap-1.5 bg-[#E63946] hover:bg-[#d62f3c] active:scale-95 transition text-white text-[13px] font-semibold px-4 py-1.5 rounded-full cursor-pointer"
-          >
-            <span>اطلب دلوقتي</span>
-            <span>←</span>
-          </button>
+          {/* Burger image (left side) */}
+          <div className="relative aspect-3/2 w-28 shrink-0">
+            <img
+              src={HERO_BURGER_IMAGE}
+              alt=""
+              className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain drop-shadow-2xl"
+            />
+          </div>
         </div>
       </section>
 
