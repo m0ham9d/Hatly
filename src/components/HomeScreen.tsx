@@ -192,38 +192,35 @@ export function HomeScreen({
       {/* Promo Hero Banner */}
       <section
         aria-label="عرض أول أوردر"
-        className="mt-8 w-full overflow-hidden rounded-[16px] bg-gradient-to-l from-[#101836] to-[#0B1026]"
+        dir="rtl"
+        className="relative mx-auto mt-8 h-[140px] w-full max-w-[361px] overflow-hidden rounded-[16px] bg-gradient-to-l from-[#101836] to-[#0B1026]"
       >
-        <div className="flex min-h-35 items-center justify-between gap-3 p-4 sm:gap-4">
-          {/* RTL text & CTA column (right side) */}
-          <div className="flex min-w-0 flex-1 flex-col items-start text-right">
-            <span className="mb-0.5 text-[12px] font-normal text-white/90">
-              عرض أول أوردر
-            </span>
-            <h2 className="mb-1 text-balance text-base font-bold leading-snug text-white sm:text-[18px]">
-              خصم 30% على طلبك الأول
-            </h2>
-            <span className="mb-2.5 text-[11px] font-medium text-[#F77F00]" dir="rtl">
-              استخدم كود: <span dir="ltr">HATLY30</span>
-            </span>
-            <button
-              type="button"
-              onClick={onApplyPromoFromBanner}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#E63946] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#d62f3c] active:scale-95 cursor-pointer"
-            >
-              <span>اطلب دلوقتي</span>
-              <span aria-hidden="true">←</span>
-            </button>
-          </div>
+        {/* Burger image (left side) — Figma: left -12, bottom -2, 213x142 */}
+        <img
+          src={HERO_BURGER_IMAGE}
+          alt=""
+          className="pointer-events-none absolute bottom-[-2px] left-[-12px] z-0 h-[142px] w-[213px] select-none object-contain max-[359px]:h-auto max-[359px]:w-auto max-[359px]:max-w-[55%]"
+        />
 
-          {/* Burger image (left side) */}
-          <div className="relative aspect-3/2 w-28 shrink-0">
-            <img
-              src={HERO_BURGER_IMAGE}
-              alt=""
-              className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain drop-shadow-2xl"
-            />
-          </div>
+        {/* RTL text & CTA column (right side) */}
+        <div className="relative z-10 flex h-full max-w-[60%] flex-col items-start justify-center pr-4 pl-2 text-right">
+          <span className="mb-0.5 text-[12px] font-normal text-white/90">
+            عرض أول أوردر
+          </span>
+          <h2 className="mb-1 text-balance text-[18px] font-bold leading-tight text-white">
+            خصم 30% على طلبك الأول
+          </h2>
+          <span className="mb-2.5 text-[11px] font-medium text-[#F77F00]" dir="rtl">
+            استخدم كود: <span dir="ltr">HATLY30</span>
+          </span>
+          <button
+            type="button"
+            onClick={onApplyPromoFromBanner}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#E63946] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-[#d62f3c] active:scale-95 cursor-pointer"
+          >
+            <span>اطلب دلوقتي</span>
+            <span aria-hidden="true">←</span>
+          </button>
         </div>
       </section>
 
