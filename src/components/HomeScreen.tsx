@@ -100,7 +100,7 @@ export function HomeScreen({
 
   return (
     <div
-      className={`min-h-screen w-full overflow-x-hidden bg-[#FAFAFA] px-4 pt-5 ${
+      className={`min-h-screen w-full overflow-x-clip bg-[#FAFAFA] px-4 pt-5 ${
         hasCartItems ? 'pb-[160px]' : 'pb-[96px]'
       }`}
     >
@@ -193,17 +193,17 @@ export function HomeScreen({
       <section
         aria-label="عرض أول أوردر"
         dir="rtl"
-        className="relative mx-auto mt-8 h-[140px] w-full max-w-[361px] overflow-hidden rounded-[16px] bg-gradient-to-l from-[#101836] to-[#0B1026]"
+        className="relative mx-auto mt-8 min-h-[140px] w-full max-w-[361px] overflow-visible rounded-2xl bg-gradient-to-l from-[#101836] to-[#0B1026] p-4"
       >
-        {/* Burger image (left side) — Figma: left -12, bottom -2, 213x142 */}
+        {/* Burger image (left side) — floats above and past the card edge */}
         <img
           src={HERO_BURGER_IMAGE}
           alt=""
-          className="pointer-events-none absolute bottom-[-2px] left-[-12px] z-0 h-[142px] w-[213px] select-none object-contain max-[359px]:h-auto max-[359px]:w-auto max-[359px]:max-w-[55%]"
+          className="pointer-events-none absolute -left-2 -top-6 z-20 h-auto w-[145px] max-[359px]:w-[125px] select-none object-contain drop-shadow-2xl sm:-left-3 sm:-top-7 sm:w-[165px]"
         />
 
         {/* RTL text & CTA column (right side) */}
-        <div className="relative z-10 flex h-full max-w-[60%] flex-col items-start justify-center pr-4 pl-2 text-right">
+        <div className="relative z-10 flex w-[60%] flex-col items-start justify-center text-right">
           <span className="mb-0.5 text-[12px] font-normal text-white/90">
             عرض أول أوردر
           </span>
