@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   Beef,
   CakeSlice,
@@ -9,6 +9,7 @@ import {
   Soup,
   UtensilsCrossed,
 } from 'lucide-react';
+import { isSafeImageUrl } from '../services/validation';
 import type { MenuItem } from '../types/hatly';
 
 interface FoodVisualProps {
@@ -19,6 +20,7 @@ interface FoodVisualProps {
   className?: string;
   iconClassName?: string;
   label?: string;
+  loading?: 'eager' | 'lazy';
 }
 
 const THEME_CONFIG: Record<
@@ -35,7 +37,7 @@ const THEME_CONFIG: Record<
   side: { gradient: 'from-emerald-600 via-teal-600 to-cyan-700', Icon: UtensilsCrossed },
 };
 
-export function FoodVisual({
+export const FoodVisual = memo(function FoodVisual({
   src,
   alt,
   iconTheme = 'grill',
@@ -43,22 +45,24 @@ export function FoodVisual({
   className = '',
   iconClassName = 'w-8 h-8',
   label,
+  loading = 'lazy',
 }: FoodVisualProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const config = THEME_CONFIG[iconTheme];
   const Icon = config.Icon;
   const gradientClass = fallbackGradient || config.gradient;
+  const safeSrc = isSafeImageUrl(src) ? src : undefined;
 
-  if (src && !failed) {
+  if (safeSrc && failedSrc !== safeSrc) {
     return (
       <img
-        src={src}
+        src={safeSrc}
         alt={alt}
-        loading="eager"
+        loading={loading}
         decoding="async"
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className={`w-full h-full object-cover object-center block ${className}`}
+        onError={() => setFailedSrc(safeSrc)}
+        className={`w-full h-full object-cover object-center block bg-neutral-100 ${className}`}
       />
     );
   }
@@ -71,11 +75,7 @@ export function FoodVisual({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 opacity-20"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.45) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.28) 0%, transparent 50%)',
-        }}
+        className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.45)_0%,transparent_45%),radial-gradient(circle_at_80%_80%,rgba(0,0,0,0.28)_0%,transparent_50%)]"
       />
       <Icon className={`relative z-10 opacity-95 drop-shadow-sm ${iconClassName}`} />
       {label ? (
@@ -85,4 +85,4 @@ export function FoodVisual({
       ) : null}
     </div>
   );
-}
+});

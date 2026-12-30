@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Check, Flame, Star, X } from 'lucide-react';
+import { CourierAvatarBadge } from '../components/CourierAvatarBadge';
 import { COURIER_RATING_TAGS, FOOD_RATING_TAGS } from '../data/aswanData';
+import { formatEGP, validateOrderRating } from '../services/hatlyLogic';
+import { MAX_NOTE_LENGTH, sanitizeTextInput } from '../services/validation';
 import type { OrderRating, OrderRecord } from '../types/hatly';
-import { formatEGP, validateOrderRating } from '../utils/hatlyLogic';
-import { CourierAvatarBadge } from './TrackingScreen';
 
-interface RatingScreenProps {
+interface RatingViewProps {
   order: OrderRecord;
   onClose: () => void;
   onSubmitRating: (orderId: string, rating: OrderRating) => void;
@@ -36,9 +37,7 @@ function InteractiveStars({
           >
             <Star
               className={`w-9 h-9 transition-colors ${
-                filled
-                  ? 'fill-[#F77F00] text-[#F77F00]'
-                  : 'fill-[#E5E7EB] text-[#E5E7EB]'
+                filled ? 'fill-[#F77F00] text-[#F77F00]' : 'fill-[#E5E7EB] text-[#E5E7EB]'
               }`}
               strokeWidth={1.6}
             />
@@ -49,7 +48,7 @@ function InteractiveStars({
   );
 }
 
-export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenProps) {
+export function RatingView({ order, onClose, onSubmitRating }: RatingViewProps) {
   const [foodRating, setFoodRating] = useState(order.rating?.foodRating ?? 4);
   const [foodTags, setFoodTags] = useState<string[]>(
     order.rating?.foodTags ?? [FOOD_RATING_TAGS[0]]
@@ -61,11 +60,7 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
   const [comment, setComment] = useState(order.rating?.comment ?? '');
   const [error, setError] = useState<string | null>(null);
 
-  const toggleTag = (
-    list: string[],
-    setList: (next: string[]) => void,
-    tag: string
-  ) => {
+  const toggleTag = (list: string[], setList: (next: string[]) => void, tag: string) => {
     setList(list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]);
   };
 
@@ -85,14 +80,13 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
       foodTags,
       courierRating,
       courierTags,
-      comment: comment.trim(),
+      comment: sanitizeTextInput(comment, MAX_NOTE_LENGTH).trim(),
       submittedAt: new Date().toISOString(),
     });
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAFA] pb-28 animate-hatly-rtl-enter">
-      {/* Header matching Figma Rating Screen */}
+    <div className="min-h-screen w-full overflow-x-clip bg-[#FAFAFA] pb-28 animate-hatly-rtl-enter">
       <header className="sticky top-0 z-20 bg-[#FAFAFA]/95 backdrop-blur-sm px-4 h-[68px] flex items-center justify-between">
         <button
           type="button"
@@ -107,7 +101,6 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
       </header>
 
       <div className="px-4 pt-1 space-y-4">
-        {/* Card 1: Order Delivered Summary matching Figma */}
         <section className="bg-white rounded-[24px] p-4 border border-gray-100 shadow-[0_6px_22px_-14px_rgba(26,26,46,0.12)]">
           <div className="flex items-start justify-between gap-2 mb-2.5">
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[12px] font-extrabold">
@@ -131,18 +124,11 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
           </div>
         </section>
 
-        {/* Card 2: Restaurant Rating Card matching Figma */}
         <section className="bg-white rounded-[24px] px-4 py-5 border border-gray-100 shadow-[0_6px_22px_-14px_rgba(26,26,46,0.12)] text-center space-y-4">
           <h2 className="text-[16.5px] font-extrabold text-[#1A1A2E]">
             إيه رأيك في أكل {order.restaurantName}؟
           </h2>
-
-          <InteractiveStars
-            value={foodRating}
-            onChange={setFoodRating}
-            label={`تقييم أكل ${order.restaurantName}`}
-          />
-
+          <InteractiveStars value={foodRating} onChange={setFoodRating} label={`تقييم أكل ${order.restaurantName}`} />
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {FOOD_RATING_TAGS.map((tag) => {
               const selected = foodTags.includes(tag);
@@ -165,7 +151,6 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
           </div>
         </section>
 
-        {/* Card 3: Courier Rating Card matching Figma */}
         <section className="bg-white rounded-[24px] px-4 py-5 border border-gray-100 shadow-[0_6px_22px_-14px_rgba(26,26,46,0.12)] space-y-4">
           <div className="flex items-center gap-3">
             <CourierAvatarBadge name={order.courierName} />
@@ -173,13 +158,7 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
               قيّم توصيل {order.courierName}
             </h2>
           </div>
-
-          <InteractiveStars
-            value={courierRating}
-            onChange={setCourierRating}
-            label={`تقييم توصيل ${order.courierName}`}
-          />
-
+          <InteractiveStars value={courierRating} onChange={setCourierRating} label={`تقييم توصيل ${order.courierName}`} />
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {COURIER_RATING_TAGS.map((tag) => {
               const selected = courierTags.includes(tag);
@@ -202,23 +181,20 @@ export function RatingScreen({ order, onClose, onSubmitRating }: RatingScreenPro
           </div>
         </section>
 
-        {/* Card 4: Optional Note textarea matching Figma */}
         <section>
           <textarea
             rows={3}
+            maxLength={MAX_NOTE_LENGTH}
             value={comment}
-            onChange={(e) => setComment(e.target.value)}
+            onChange={(e) => setComment(sanitizeTextInput(e.target.value, MAX_NOTE_LENGTH))}
             placeholder="اكتب ملاحظة إضافية (اختياري)..."
             aria-label="ملاحظة إضافية"
             className="w-full rounded-[22px] bg-white border border-gray-200 p-4 text-[13.5px] text-[#1A1A2E] placeholder:text-[#9CA3AF] resize-none shadow-[0_6px_22px_-14px_rgba(26,26,46,0.08)] focus:outline-none focus:border-[#F77F00]"
           />
-          {error ? (
-            <p className="mt-1.5 text-[12px] font-bold text-[#E63946] px-2">{error}</p>
-          ) : null}
+          {error ? <p className="mt-1.5 text-[12px] font-bold text-[#E63946] px-2">{error}</p> : null}
         </section>
       </div>
 
-      {/* Sticky Bottom Red Submit CTA matching Figma */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[393px] p-4 bg-white/95 backdrop-blur-md border-t border-gray-100/80 z-30">
         <button
           type="button"

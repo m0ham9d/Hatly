@@ -29,7 +29,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[393px] bg-white rounded-t-[28px] max-h-[85vh] flex flex-col shadow-2xl animate-hatly-sheet-up"
+        className="w-full max-w-[393px] bg-white rounded-t-[28px] max-h-[85%] flex flex-col shadow-2xl animate-hatly-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-2.5 pb-1 flex justify-center">

@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Check, LocateFixed, MapPin } from 'lucide-react';
 import { ASWAN_DISTRICTS, ONBOARDING_COURIER_IMAGE } from '../data/aswanData';
+import { MAX_DISTRICT_LENGTH, sanitizeTextInput } from '../services/validation';
 
-interface OnboardingScreenProps {
+interface OnboardingViewProps {
   currentAddress: string;
   onSkip: () => void;
   onComplete: (address: string) => void;
 }
 
-export function OnboardingScreen({
+export function OnboardingView({
   currentAddress,
   onSkip,
   onComplete,
-}: OnboardingScreenProps) {
+}: OnboardingViewProps) {
   const [addressInput, setAddressInput] = useState(
     currentAddress === ASWAN_DISTRICTS[0] ? '' : currentAddress
   );
@@ -21,7 +22,6 @@ export function OnboardingScreen({
 
   const handleDetectGps = () => {
     setGpsStatus('locating');
-
     const applyDetected = (label: string) => {
       setAddressInput(label);
       setGpsStatus('located');
@@ -40,17 +40,17 @@ export function OnboardingScreen({
   };
 
   const handleExplore = () => {
-    const finalAddress = addressInput.trim() || 'أسوان - ميدان الجزيرة';
-    onComplete(finalAddress);
+    const cleaned = sanitizeTextInput(addressInput, MAX_DISTRICT_LENGTH).trim();
+    onComplete(cleaned || 'أسوان - ميدان الجزيرة');
   };
 
-  const filteredDistricts = addressInput.trim()
-    ? ASWAN_DISTRICTS.filter((d) => d.includes(addressInput.trim()))
+  const trimmed = addressInput.trim();
+  const filteredDistricts = trimmed
+    ? ASWAN_DISTRICTS.filter((d) => d.includes(trimmed))
     : ASWAN_DISTRICTS;
 
   return (
-    <div className="min-h-screen md:min-h-full w-full bg-[#F6F8FA] flex flex-col">
-      {/* Top bar with skip link */}
+    <div className="min-h-screen md:min-h-full w-full overflow-x-clip bg-[#F6F8FA] flex flex-col">
       <div className="px-5 pt-4 pb-1 flex items-center justify-start">
         <button
           type="button"
@@ -61,19 +61,19 @@ export function OnboardingScreen({
         </button>
       </div>
 
-      {/* Isometric courier illustration */}
       <div className="px-6 pt-1 pb-3.5 flex items-center justify-center">
         <div className="w-full max-w-[260px] aspect-[4/3] rounded-[24px] overflow-hidden bg-[#EEF3F7] shadow-sm">
           <img
             src={ONBOARDING_COURIER_IMAGE}
             alt="مندوب توصيل هاتلي على سكوتر في خريطة أسوان"
+            loading="eager"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
         </div>
       </div>
 
-      {/* White elevated bottom sheet fitted cleanly inside a single mobile viewport */}
       <div className="flex-1 bg-white rounded-t-[30px] shadow-[0_-8px_30px_rgba(26,26,46,0.06)] px-5 pt-6 pb-[96px] flex flex-col">
         <h1 className="text-[22px] leading-[1.32] font-extrabold text-[#1A1A2E] text-center">
           كل مطاعم أسوان في مكان واحد
@@ -83,7 +83,6 @@ export function OnboardingScreen({
           إنستاباي.
         </p>
 
-        {/* GPS locate button */}
         <button
           type="button"
           onClick={handleDetectGps}
@@ -97,9 +96,7 @@ export function OnboardingScreen({
           ) : (
             <>
               <LocateFixed
-                className={`w-5 h-5 text-[#F77F00] ${
-                  gpsStatus === 'locating' ? 'animate-spin' : ''
-                }`}
+                className={`w-5 h-5 text-[#F77F00] ${gpsStatus === 'locating' ? 'animate-spin' : ''}`}
               />
               <span>
                 {gpsStatus === 'locating'
@@ -110,7 +107,6 @@ export function OnboardingScreen({
           )}
         </button>
 
-        {/* Manual address input */}
         <div className="relative mt-3">
           <label htmlFor="onboarding-address" className="sr-only">
             عنوانك في أسوان
@@ -119,10 +115,11 @@ export function OnboardingScreen({
           <input
             id="onboarding-address"
             type="text"
+            maxLength={MAX_DISTRICT_LENGTH}
             value={addressInput}
             onFocus={() => setShowSuggestions(true)}
             onChange={(e) => {
-              setAddressInput(e.target.value);
+              setAddressInput(sanitizeTextInput(e.target.value, MAX_DISTRICT_LENGTH));
               if (gpsStatus === 'located') setGpsStatus('idle');
               setShowSuggestions(true);
             }}
@@ -154,7 +151,6 @@ export function OnboardingScreen({
         ) : null}
       </div>
 
-      {/* Strictly fixed Bottom Primary Red CTA */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[393px] px-4 pt-2 pb-6 bg-white/95 backdrop-blur-sm z-30">
         <button
           type="button"

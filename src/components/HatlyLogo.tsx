@@ -16,6 +16,8 @@ export function HatlyLogo({ size = 'md', inverted = true }: HatlyLogoProps) {
         <img
           src="/assets/hatly-logo-icon.png"
           alt="شعار هاتلي"
+          loading="eager"
+          decoding="async"
           className="w-full h-full object-contain scale-[1.08]"
           draggable={false}
         />

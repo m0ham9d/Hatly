@@ -1,25 +1,11 @@
 import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Flame,
-  Heart,
-  Minus,
-  Plus,
-  Share2,
-  Star,
-} from 'lucide-react';
-import type {
-  CartState,
-  ItemAddon,
-  ItemVariant,
-  MenuItem,
-  Restaurant,
-} from '../types/hatly';
-import { formatEGP, getItemQuantityInCart } from '../utils/hatlyLogic';
-import { FoodVisual } from './FoodVisual';
-import { ItemDetailsSheet } from './ItemDetailsSheet';
+import { ArrowRight, Flame, Heart, Minus, Plus, Share2, Star } from 'lucide-react';
+import { FoodVisual } from '../components/FoodVisual';
+import { ItemDetailsSheet } from '../components/ItemDetailsSheet';
+import { formatEGP, getItemQuantityInCart } from '../services/hatlyLogic';
+import type { CartState, ItemAddon, ItemVariant, MenuItem, Restaurant } from '../types/hatly';
 
-interface RestaurantMenuScreenProps {
+interface RestaurantMenuViewProps {
   restaurant: Restaurant;
   cart: CartState;
   isFavorite: boolean;
@@ -40,7 +26,7 @@ interface RestaurantMenuScreenProps {
   onDecrementItem: (itemId: string) => void;
 }
 
-export function RestaurantMenuScreen({
+export function RestaurantMenuView({
   restaurant,
   cart,
   isFavorite,
@@ -50,7 +36,7 @@ export function RestaurantMenuScreen({
   onAddItemWithSelection,
   onIncrementItem,
   onDecrementItem,
-}: RestaurantMenuScreenProps) {
+}: RestaurantMenuViewProps) {
   const sections = useMemo(
     () => Array.from(new Set(restaurant.menu.map((item) => item.section))),
     [restaurant.menu]
@@ -67,12 +53,12 @@ export function RestaurantMenuScreen({
   const hasCartItems = cart.items.length > 0;
 
   return (
-    <div className={`min-h-screen w-full bg-[#FAFAFA] ${hasCartItems ? 'pb-28' : 'pb-10'}`}>
-      {/* Hero cover photo matching Figma */}
+    <div className={`min-h-screen w-full overflow-x-clip bg-[#FAFAFA] ${hasCartItems ? 'pb-28' : 'pb-10'}`}>
       <div className="relative h-[218px] w-full overflow-hidden rounded-b-[28px] bg-neutral-100">
         <FoodVisual
           src={restaurant.heroImage ?? restaurant.coverImage}
           alt={restaurant.name}
+          loading="eager"
           className="w-full h-full object-cover object-center block"
         />
         <div
@@ -80,7 +66,6 @@ export function RestaurantMenuScreen({
           className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/25"
         />
 
-        {/* Floating Top Action Buttons with proper safe-area padding below status bar / Dynamic Island */}
         <div className="absolute top-[max(1.25rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between pt-1">
           <button
             type="button"
@@ -117,9 +102,7 @@ export function RestaurantMenuScreen({
         </div>
       </div>
 
-      {/* Centered Overlapping Circular Brand Emblem + Restaurant Info Card */}
       <div className="relative z-10 -mt-9 mx-4">
-        {/* Centered circular logo mark matching Figma */}
         <div className="flex justify-center -mb-8 relative z-20">
           <div className="w-[66px] h-[66px] rounded-full bg-[#1A1A2E] border-[3px] border-white ring-2 ring-[#F77F00] shadow-md flex items-center justify-center text-[#F77F00]">
             <Flame className="w-7 h-7 fill-[#F77F00]/20" strokeWidth={2.2} />
@@ -131,7 +114,6 @@ export function RestaurantMenuScreen({
             {restaurant.name}
           </h1>
 
-          {/* Open badge + Rating row matching Figma */}
           <div className="mt-2 flex items-center justify-center gap-2 text-[13px]">
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[12px]">
               <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -141,12 +123,9 @@ export function RestaurantMenuScreen({
               ({restaurant.reviewsCount})
             </span>
             <Star className="w-4 h-4 fill-amber-400 text-amber-400 -mx-1" />
-            <span className="font-extrabold text-[#1A1A2E] tabular-nums">
-              {restaurant.rating}
-            </span>
+            <span className="font-extrabold text-[#1A1A2E] tabular-nums">{restaurant.rating}</span>
           </div>
 
-          {/* 3-Column Metrics Strip matching Figma */}
           <div className="mt-3.5 pt-3 border-t border-gray-100 grid grid-cols-3 gap-2 text-center">
             <div>
               <p className="text-[11.5px] font-medium text-[#6B7280]">رسوم التوصيل</p>
@@ -170,7 +149,6 @@ export function RestaurantMenuScreen({
         </div>
       </div>
 
-      {/* Horizontal Section Tabs matching Figma */}
       <div className="mt-5">
         <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar scrollbar-hide px-4 pb-1 snap-x snap-proximity">
           {sections.map((section) => {
@@ -195,20 +173,18 @@ export function RestaurantMenuScreen({
         </div>
       </div>
 
-      {/* Section Heading + Menu Items List matching Figma */}
       <div className="mt-5 px-4 space-y-3.5">
         <h2 className="text-[18px] font-extrabold text-[#1A1A2E] text-right">
           {sections.includes(activeSection) ? activeSection : 'المنيو'}
         </h2>
 
-        {visibleItems.map((item) => {
+        {visibleItems.map((item, idx) => {
           const qty = getItemQuantityInCart(cart, restaurant.id, item.id);
           return (
             <div
               key={item.id}
               className="bg-white rounded-[22px] p-3 border border-gray-100 shadow-[0_6px_22px_-12px_rgba(26,26,46,0.1)] flex items-center gap-3 transition-shadow hover:shadow-[0_8px_24px_-12px_rgba(26,26,46,0.16)]"
             >
-              {/* Clickable food photo + details area opens Item Details Bottom Sheet */}
               <div className="flex-1 min-w-0 flex items-center gap-3 text-right">
                 <button
                   type="button"
@@ -220,6 +196,7 @@ export function RestaurantMenuScreen({
                     src={item.image}
                     alt={item.name}
                     iconTheme={item.iconTheme}
+                    loading={idx < 4 ? 'eager' : 'lazy'}
                     className="w-full h-full object-cover object-center block"
                   />
                 </button>
@@ -251,7 +228,6 @@ export function RestaurantMenuScreen({
                       ) : null}
                     </div>
 
-                    {/* Action control on left (end in RTL) matching Figma */}
                     <div className="shrink-0">
                       {qty === 0 ? (
                         <button
@@ -297,7 +273,6 @@ export function RestaurantMenuScreen({
         })}
       </div>
 
-      {/* Item Details Bottom Sheet */}
       <ItemDetailsSheet
         item={selectedItem}
         onClose={() => setSelectedItem(null)}

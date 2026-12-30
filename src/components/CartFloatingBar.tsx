@@ -1,4 +1,5 @@
-import { formatEGP } from '../utils/hatlyLogic';
+import { memo } from 'react';
+import { formatEGP } from '../services/hatlyLogic';
 
 interface CartFloatingBarProps {
   itemCount: number;
@@ -8,7 +9,7 @@ interface CartFloatingBarProps {
   aboveBottomNav?: boolean;
 }
 
-export function CartFloatingBar({
+export const CartFloatingBar = memo(function CartFloatingBar({
   itemCount,
   total,
   onOpenCart,
@@ -42,4 +43,4 @@ export function CartFloatingBar({
       </button>
     </div>
   );
-}
+});

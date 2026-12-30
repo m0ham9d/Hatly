@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { computeSelectionUnitPrice, formatEGP } from '../services/hatlyLogic';
+import { MAX_NOTE_LENGTH, sanitizeTextInput } from '../services/validation';
 import type { ItemAddon, ItemVariant, MenuItem } from '../types/hatly';
-import { computeSelectionUnitPrice, formatEGP } from '../utils/hatlyLogic';
 import { FoodVisual } from './FoodVisual';
+import { ItemAddonGroup, ItemVariantGroup } from './ItemOptionGroups';
 
 interface ItemDetailsSheetProps {
   item: MenuItem | null;
@@ -37,7 +39,6 @@ export function ItemDetailsSheet({
 
   useEffect(() => {
     if (!item) return;
-    // Default to pre-filled edit selection, or the variant matching the card price, or first variant
     const defaultVariant =
       (initialSelection?.variantId
         ? item.variants?.find((v) => v.id === initialSelection.variantId)
@@ -74,8 +75,6 @@ export function ItemDetailsSheet({
     return computeSelectionUnitPrice(item, selectedVariant, selectedAddons);
   }, [item, selectedVariant, selectedAddons]);
 
-  const totalPrice = unitPrice * quantity;
-
   if (!item) return null;
 
   const toggleAddon = (addonId: string) => {
@@ -96,12 +95,12 @@ export function ItemDetailsSheet({
         className="w-full max-w-[393px] bg-white rounded-t-[28px] max-h-[92%] flex flex-col shadow-2xl overflow-hidden animate-hatly-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top image with grab handle & close button matching Figma */}
         <div className="relative h-[205px] w-full shrink-0 bg-[#1A1A2E]">
           <FoodVisual
             src={item.image}
             alt={item.sheetTitle ?? item.name}
             iconTheme={item.iconTheme}
+            loading="eager"
             className="w-full h-full"
           />
           <div
@@ -118,7 +117,6 @@ export function ItemDetailsSheet({
           </button>
         </div>
 
-        {/* Scrollable details body (native scrollbar hidden) */}
         <div className="flex-1 overflow-y-auto no-scrollbar scrollbar-hide px-5 pt-4 pb-5 space-y-4">
           <div className="text-right">
             <h2 className="text-[21px] font-extrabold text-[#1A1A2E] leading-snug">
@@ -129,118 +127,23 @@ export function ItemDetailsSheet({
             </p>
           </div>
 
-          {/* Required variant group (matching "اختار الوزن" + "إجباري") */}
           {item.variants && item.variants.length > 0 ? (
-            <div className="pt-3 border-t border-gray-100">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[16px] font-extrabold text-[#1A1A2E]">
-                  {item.variantGroupTitle ?? 'اختار الحجم'}
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-lg border border-[#F77F00] text-[#F77F00] text-[11.5px] font-bold">
-                  إجباري
-                </span>
-              </div>
-
-              <div className="space-y-2.5" role="radiogroup" aria-label={item.variantGroupTitle ?? 'اختار الحجم'}>
-                {item.variants.map((variant) => {
-                  const selected = selectedVariant?.id === variant.id;
-                  return (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setSelectedVariantId(variant.id)}
-                      className={`w-full h-[58px] px-4 rounded-2xl flex items-center justify-between gap-3 transition-all cursor-pointer ${
-                        selected
-                          ? 'border-[1.5px] border-[#F77F00] bg-orange-50/30'
-                          : 'border border-gray-200 bg-white hover:border-gray-300'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                            selected ? 'border-[#F77F00]' : 'border-gray-300'
-                          }`}
-                        >
-                          {selected ? (
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#F77F00]" />
-                          ) : null}
-                        </span>
-                        <span className="text-[14.5px] font-bold text-[#1A1A2E] truncate">
-                          {variant.label}
-                          {variant.sublabel ? (
-                            <span className="font-medium text-[#6B7280] mr-1.5 text-[12.5px]">
-                              ({variant.sublabel})
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-
-                      <span className="text-[14px] font-extrabold text-[#1A1A2E] tabular-nums shrink-0">
-                        {formatEGP(variant.price)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <ItemVariantGroup
+              title={item.variantGroupTitle}
+              variants={item.variants}
+              selectedVariantId={selectedVariant?.id}
+              onSelect={setSelectedVariantId}
+            />
           ) : null}
 
-          {/* Optional add-ons */}
           {item.addons && item.addons.length > 0 ? (
-            <div className="pt-3 border-t border-gray-100">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[15.5px] font-extrabold text-[#1A1A2E]">
-                  إضافات اختيارية
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-lg bg-gray-100 text-[#6B7280] text-[11.5px] font-bold">
-                  اختياري
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {item.addons.map((addon) => {
-                  const checked = selectedAddonIds.includes(addon.id);
-                  return (
-                    <button
-                      key={addon.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      onClick={() => toggleAddon(addon.id)}
-                      className={`w-full h-[50px] px-4 rounded-2xl flex items-center justify-between gap-3 transition-all cursor-pointer ${
-                        checked
-                          ? 'border-[1.5px] border-[#F77F00] bg-orange-50/25'
-                          : 'border border-gray-200 bg-white hover:border-gray-300'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                            checked
-                              ? 'bg-[#F77F00] border-[#F77F00] text-white'
-                              : 'border-gray-300 bg-white'
-                          }`}
-                        >
-                          {checked ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : null}
-                        </span>
-                        <span className="text-[13.5px] font-bold text-[#1A1A2E] truncate">
-                          {addon.label}
-                        </span>
-                      </span>
-
-                      <span className="text-[13px] font-bold text-[#6B7280] tabular-nums shrink-0">
-                        + {formatEGP(addon.price)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <ItemAddonGroup
+              addons={item.addons}
+              selectedAddonIds={selectedAddonIds}
+              onToggle={toggleAddon}
+            />
           ) : null}
 
-          {/* Optional note */}
           <div className="pt-2">
             <label
               htmlFor="item-special-note"
@@ -251,17 +154,16 @@ export function ItemDetailsSheet({
             <input
               id="item-special-note"
               type="text"
+              maxLength={MAX_NOTE_LENGTH}
               value={itemNote}
-              onChange={(e) => setItemNote(e.target.value)}
+              onChange={(e) => setItemNote(sanitizeTextInput(e.target.value, MAX_NOTE_LENGTH))}
               placeholder="مثال: تسوية زيادة، بدون بصل..."
               className="w-full h-11 rounded-xl border border-gray-200 px-3.5 text-[13px] focus:outline-none focus:border-[#F77F00]"
             />
           </div>
         </div>
 
-        {/* Sticky bottom CTA + Quantity pill matching Figma */}
         <div className="px-4 py-3.5 bg-white border-t border-gray-100 flex items-center gap-3 shrink-0 pb-[max(0.9rem,env(safe-area-inset-bottom))]">
-          {/* Primary Red Add button (right / start in RTL) */}
           <button
             type="button"
             onClick={() =>
@@ -280,11 +182,10 @@ export function ItemDetailsSheet({
               <span>{submitLabel}</span>
             </span>
             <span className="px-2.5 py-1 rounded-xl bg-white/20 text-[13.5px] font-extrabold tabular-nums whitespace-nowrap">
-              {formatEGP(totalPrice)}
+              {formatEGP(unitPrice * quantity)}
             </span>
           </button>
 
-          {/* Soft rounded quantity stepper (left / end in RTL) */}
           <div className="h-[54px] rounded-full bg-gray-100 px-1.5 flex items-center gap-2 shrink-0">
             <button
               type="button"

@@ -1,14 +1,14 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronsLeft } from 'lucide-react';
-import { HatlyLogo } from './HatlyLogo';
+import { HatlyLogo } from '../components/HatlyLogo';
 
-interface SplashScreenProps {
+interface SplashViewProps {
   onStart: () => void;
 }
 
 const MAX_DRAG_PX = 240;
 
-export function SplashScreen({ onStart }: SplashScreenProps) {
+export function SplashView({ onStart }: SplashViewProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const startXRef = useRef<number | null>(null);
   const didDragRef = useRef(false);
@@ -29,14 +29,12 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
 
   const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (startXRef.current === null) return;
-    // In RTL, dragging toward the left produces a negative deltaX
     const delta = startXRef.current - e.clientX;
     if (Math.abs(delta) > 6) {
       didDragRef.current = true;
     }
     const maxDist = getMaxDistance();
-    const clamped = Math.max(0, Math.min(maxDist, delta));
-    setDragOffset(clamped);
+    setDragOffset(Math.max(0, Math.min(maxDist, delta)));
   };
 
   const handlePointerUp = () => {
@@ -54,7 +52,6 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
   };
 
   const handleKnobClick = () => {
-    // Allow straightforward single click / keyboard activation to advance
     if (!didDragRef.current) {
       onStart();
     }
@@ -64,7 +61,6 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
 
   return (
     <div className="relative min-h-screen md:min-h-full w-full bg-[#F77F00] text-white flex flex-col justify-between overflow-hidden px-6 pt-12 md:pt-8 pb-10 select-none">
-      {/* Subtle stylized Aswan street & Nile contour lines matching the Splash design */}
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.18]"
@@ -72,17 +68,8 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
         preserveAspectRatio="none"
         fill="none"
       >
-        <path
-          d="M70 -20 C95 160, 48 310, 74 490 C92 610, 56 730, 82 880"
-          stroke="white"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M118 -20 C140 180, 96 320, 122 500 C138 625, 108 750, 130 880"
-          stroke="white"
-          strokeWidth="2.5"
-        />
+        <path d="M70 -20 C95 160, 48 310, 74 490 C92 610, 56 730, 82 880" stroke="white" strokeWidth="6" strokeLinecap="round" />
+        <path d="M118 -20 C140 180, 96 320, 122 500 C138 625, 108 750, 130 880" stroke="white" strokeWidth="2.5" />
         <line x1="0" y1="150" x2="393" y2="128" stroke="white" strokeWidth="1.2" />
         <line x1="0" y1="305" x2="393" y2="285" stroke="white" strokeWidth="1.2" />
         <line x1="0" y1="470" x2="393" y2="452" stroke="white" strokeWidth="1.2" />
@@ -94,12 +81,10 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
         <circle cx="132" cy="505" r="12" stroke="white" strokeWidth="1.8" />
       </svg>
 
-      {/* Top right brand mark (RTL start) */}
       <header className="relative z-10 flex items-center justify-start">
         <HatlyLogo size="md" inverted />
       </header>
 
-      {/* Center hero copy */}
       <main className="relative z-10 my-auto py-8 text-right">
         <h1 className="text-[40px] leading-[1.28] font-extrabold tracking-tight text-white">
           <span className="block">أكل منطقتك..</span>
@@ -114,7 +99,6 @@ export function SplashScreen({ onStart }: SplashScreenProps) {
         </p>
       </main>
 
-      {/* Bottom interactive swipe-to-start slider */}
       <div className="relative z-10 pt-2">
         <div
           ref={trackRef}

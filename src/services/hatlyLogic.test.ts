@@ -17,6 +17,21 @@ import {
   validateOrderRating,
   validatePromoCode,
 } from './hatlyLogic';
+import {
+  isSafeImageUrl,
+  sanitizePhoneInput,
+  sanitizePromoInput,
+  sanitizeSearchQuery,
+  sanitizeTextInput,
+  validateCustomDistrict,
+  validateProfileInput,
+} from './validation';
+import {
+  STORAGE_KEY,
+  getDefaultPersistedState,
+  loadPersistedState,
+  savePersistedState,
+} from './storage';
 import { RESTAURANTS, SAMPLE_PAST_ORDER } from '../data/aswanData';
 
 const defaultFilters = {
@@ -27,15 +42,15 @@ const defaultFilters = {
 };
 
 test('calculateCartPricing computes subtotal, HATLY30 discount, and 0 platform fee', () => {
-  const rest = RESTAURANTS[0]; // Abu Salim: first item 240, delivery 15
-  let state = addItemToCart(INITIAL_CART, rest, rest.menu[0]).cart; // 240
-  state = incrementItemInCart(state, rest.menu[0].id); // 480
+  const rest = RESTAURANTS[0];
+  let state = addItemToCart(INITIAL_CART, rest, rest.menu[0]).cart;
+  state = incrementItemInCart(state, rest.menu[0].id);
   state = { ...state, promoCode: 'HATLY30' };
 
   const pricing = calculateCartPricing(state);
   assert.equal(pricing.subtotal, 480);
-  assert.equal(pricing.discount, 144); // 30% of 480
-  assert.equal(pricing.deliveryFee, rest.deliveryFee); // 15
+  assert.equal(pricing.discount, 144);
+  assert.equal(pricing.deliveryFee, rest.deliveryFee);
   assert.equal(pricing.platformFee, 0);
   assert.equal(pricing.total, 480 - 144 + 15);
   assert.equal(pricing.itemCount, 2);
@@ -44,9 +59,9 @@ test('calculateCartPricing computes subtotal, HATLY30 discount, and 0 platform f
 test('variant and add-on customization updates unit price and combines item badge count', () => {
   const rest = RESTAURANTS[0];
   const kebab = rest.menu[0];
-  const quarter = kebab.variants![0]; // 130
-  const half = kebab.variants![1]; // 240
-  const tahini = kebab.addons![0]; // 15
+  const quarter = kebab.variants![0];
+  const half = kebab.variants![1];
+  const tahini = kebab.addons![0];
 
   assert.equal(computeSelectionUnitPrice(kebab, half, [tahini]), 255);
 
@@ -64,7 +79,6 @@ test('variant and add-on customization updates unit price and combines item badg
   assert.equal(getItemQuantityInCart(state, rest.id, kebab.id), 3);
   assert.equal(calculateCartPricing(state).subtotal, 145 + 480);
 
-  // Decrement removes most recent selection unit by unit
   state = decrementItemInCart(state, kebab.id);
   assert.equal(getItemQuantityInCart(state, rest.id, kebab.id), 2);
 });
@@ -101,11 +115,8 @@ test('validatePromoCode normalizes lowercase and rejects invalid codes', () => {
   assert.equal(ok.valid, true);
   assert.equal(ok.normalized, 'HATLY30');
 
-  const bad = validatePromoCode('FAKE99');
-  assert.equal(bad.valid, false);
-
-  const empty = validatePromoCode('   ');
-  assert.equal(empty.valid, false);
+  assert.equal(validatePromoCode('FAKE99').valid, false);
+  assert.equal(validatePromoCode('   ').valid, false);
 });
 
 test('filterRestaurants filters by category, Arabic search query, and fast delivery', () => {
@@ -138,7 +149,7 @@ test('generateOrderId increments cleanly above base #HT-2048', () => {
   );
 });
 
-test('validateCheckoutForm validates required Arabic address and Egyptian phone', () => {
+test('validateCheckoutForm validates required Arabic address, Egyptian phone, and instapay', () => {
   const invalidErrors = validateCheckoutForm({
     recipientName: '',
     phone: '12345',
@@ -157,9 +168,22 @@ test('validateCheckoutForm validates required Arabic address and Egyptian phone'
   assert.ok(invalidErrors.addressLine);
   assert.ok(invalidErrors.walletNumber);
 
-  const validErrors = validateCheckoutForm({
+  const badInsta = validateCheckoutForm({
     recipientName: 'محمد مجدي',
     phone: '01012345678',
+    district: 'أسوان - ميدان الجزيرة',
+    addressLine: 'شارع النيل، عمارة 12، شقة 4',
+    landmark: '',
+    deliveryNote: '',
+    paymentMethod: 'instapay',
+    walletNumber: '',
+    instapayHandle: '<script>alert(1)</script>',
+  });
+  assert.ok(badInsta.instapayHandle);
+
+  const validErrors = validateCheckoutForm({
+    recipientName: 'محمد مجدي',
+    phone: '+20 101 234 5678',
     district: 'أسوان - ميدان الجزيرة',
     addressLine: 'شارع النيل، عمارة 12، شقة 4',
     landmark: 'بجوار صيدلية الجزيرة',
@@ -204,4 +228,61 @@ test('getPaymentMethodLabel supports meeza and validateOrderRating enforces 1..5
   assert.ok(validateOrderRating(0, 5));
   assert.ok(validateOrderRating(4, 0));
   assert.equal(validateOrderRating(4, 5), null);
+});
+
+test('validation helpers sanitize XSS-like strings, URLs, districts, and profiles', () => {
+  assert.equal(sanitizeTextInput('كشري <script>alert(1)</script>'), 'كشري scriptalert(1)/script');
+  assert.equal(sanitizeSearchQuery('  برجر   <img/>  '), ' برجر img/ ');
+  assert.equal(sanitizePhoneInput('010abc1234-5678'), '0101234-5678');
+  assert.equal(sanitizePromoInput('hatly-30<script>'), 'HATLY-30SCRIPT');
+
+  assert.equal(isSafeImageUrl('/assets/food/kebab.jpg'), true);
+  assert.equal(isSafeImageUrl('https://images.unsplash.com/photo-123'), true);
+  assert.equal(isSafeImageUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeImageUrl('//evil.example/x.png'), false);
+  assert.equal(isSafeImageUrl('data:text/html,<svg onload=alert(1)>'), false);
+
+  assert.equal(validateCustomDistrict('أ').valid, false);
+  assert.equal(validateCustomDistrict('شارع الشواربي').value, 'أسوان - شارع الشواربي');
+
+  assert.ok(validateProfileInput({ name: 'م', phone: '099' }).name);
+  assert.ok(validateProfileInput({ name: 'محمد', phone: '099' }).phone);
+  assert.equal(Object.keys(validateProfileInput({ name: 'محمد مجدي', phone: '01012345678' })).length, 0);
+});
+
+test('storage helpers recover safely from corrupted JSON and persist valid state', () => {
+  const map = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+  };
+
+  map.set(STORAGE_KEY, '{corrupted json');
+  const recovered = loadPersistedState(mockStorage);
+  assert.equal(recovered.orders.length, 1);
+  assert.equal(recovered.cart.items.length, 0);
+
+  map.set(
+    STORAGE_KEY,
+    JSON.stringify({
+      hasCompletedIntro: true,
+      address: 'أسوان - السد العالي',
+      cart: { restaurantId: 'x', items: [{ bad: true }] },
+      favorites: ['abusalim-grills', 42],
+      orders: [{ broken: true }],
+      profile: { name: 'سارة', phone: '01011112222' },
+    })
+  );
+  const sanitized = loadPersistedState(mockStorage);
+  assert.equal(sanitized.hasCompletedIntro, true);
+  assert.equal(sanitized.cart.items.length, 0);
+  assert.deepEqual(sanitized.favorites, ['abusalim-grills']);
+  assert.equal(sanitized.orders.length, 1);
+  assert.equal(sanitized.profile.name, 'سارة');
+
+  const defaults = getDefaultPersistedState();
+  assert.equal(savePersistedState(defaults, mockStorage), true);
+  assert.equal(loadPersistedState(mockStorage).address, defaults.address);
 });

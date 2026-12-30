@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { BadgeCheck, Clock, Heart, Star } from 'lucide-react';
+import { formatEGP } from '../services/hatlyLogic';
 import type { Restaurant } from '../types/hatly';
-import { formatEGP } from '../utils/hatlyLogic';
 import { FoodVisual } from './FoodVisual';
 
 interface RestaurantCardProps {
@@ -8,13 +9,15 @@ interface RestaurantCardProps {
   isFavorite: boolean;
   onToggleFavorite: (restaurantId: string) => void;
   onSelect: (restaurantId: string) => void;
+  loading?: 'eager' | 'lazy';
 }
 
-export function RestaurantCard({
+export const RestaurantCard = memo(function RestaurantCard({
   restaurant,
   isFavorite,
   onToggleFavorite,
   onSelect,
+  loading = 'lazy',
 }: RestaurantCardProps) {
   return (
     <article className="group bg-white rounded-[24px] overflow-hidden shadow-[0_6px_24px_-12px_rgba(26,26,46,0.12)] border border-gray-100/80 transition-transform duration-200 hover:-translate-y-0.5">
@@ -30,6 +33,7 @@ export function RestaurantCard({
             alt={restaurant.name}
             iconTheme={restaurant.category === 'grills' ? 'grill' : restaurant.category === 'desserts' ? 'dessert' : restaurant.category}
             fallbackGradient={restaurant.fallbackGradient}
+            loading={loading}
             className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
             iconClassName="w-12 h-12"
             label={restaurant.coverImage ? undefined : restaurant.name}
@@ -107,4 +111,4 @@ export function RestaurantCard({
       </button>
     </article>
   );
-}
+});

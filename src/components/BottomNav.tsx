@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Heart, Home, ReceiptText, User } from 'lucide-react';
 import type { BottomTabName } from '../types/hatly';
 
@@ -15,7 +16,7 @@ const TABS: Array<{ id: BottomTabName; label: string; Icon: typeof Home }> = [
   { id: 'profile', label: 'الحساب', Icon: User },
 ];
 
-export function BottomNav({
+export const BottomNav = memo(function BottomNav({
   activeTab,
   onSelectTab,
   favoritesCount,
@@ -70,4 +71,4 @@ export function BottomNav({
       </div>
     </nav>
   );
-}
+});

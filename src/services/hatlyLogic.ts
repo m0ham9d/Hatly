@@ -2,7 +2,6 @@ import type {
   CartItem,
   CartState,
   CategoryId,
-  CheckoutFormData,
   FilterState,
   ItemAddon,
   ItemVariant,
@@ -12,6 +11,9 @@ import type {
   PricingBreakdown,
   Restaurant,
 } from '../types/hatly';
+import { sanitizeTextInput, validateCheckoutForm } from './validation';
+
+export { validateCheckoutForm };
 
 export const PROMO_CODES: Record<string, { discountRate: number; maxDiscount: number; label: string }> = {
   HATLY30: {
@@ -143,7 +145,8 @@ export function addItemToCart(
   const selectedVariant = options.variant;
   const selectedAddons = options.addons ?? [];
   const addQty = Math.max(1, options.quantity ?? 1);
-  const itemNote = options.itemNote?.trim() || undefined;
+  const sanitizedNote = options.itemNote ? sanitizeTextInput(options.itemNote, 200).trim() : '';
+  const itemNote = sanitizedNote || undefined;
   const unitPrice = computeSelectionUnitPrice(item, selectedVariant, selectedAddons);
   const lineId = buildCartLineId(item.id, selectedVariant, selectedAddons, itemNote);
 
@@ -203,7 +206,6 @@ export function addItemToCart(
 }
 
 export function decrementItemInCart(cart: CartState, targetId: string): CartState {
-  // Match exact lineId first; otherwise decrement the most recently added line for that item.id
   let matchIdx = cart.items.findIndex((entry) => entry.lineId === targetId);
   if (matchIdx === -1) {
     for (let i = cart.items.length - 1; i >= 0; i -= 1) {
@@ -261,7 +263,8 @@ export function replaceCartLine(
   }
 ): CartState {
   const selectedAddons = options.addons ?? [];
-  const itemNote = options.itemNote?.trim() || undefined;
+  const sanitizedNote = options.itemNote ? sanitizeTextInput(options.itemNote, 200).trim() : '';
+  const itemNote = sanitizedNote || undefined;
   const qty = Math.max(1, options.quantity);
   const unitPrice = computeSelectionUnitPrice(item, options.variant, selectedAddons);
   const newLineId = buildCartLineId(item.id, options.variant, selectedAddons, itemNote);
@@ -276,7 +279,6 @@ export function replaceCartLine(
     itemNote,
   };
 
-  // Merge if newLineId collides with a different existing line
   const filtered: CartItem[] = [];
   let merged = false;
   for (const entry of cart.items) {
@@ -312,7 +314,7 @@ export function filterRestaurants(
   searchQuery: string,
   filters: FilterState
 ): Restaurant[] {
-  const query = searchQuery.trim().toLowerCase();
+  const query = sanitizeTextInput(searchQuery, 80).trim().toLowerCase();
 
   const filtered = restaurants.filter((rest) => {
     if (category !== 'all' && rest.category !== category) return false;
@@ -353,38 +355,6 @@ export function generateOrderId(existingOrders: OrderRecord[]): string {
     return Number.isFinite(num) && num > max ? num : max;
   }, baseNumber - 1);
   return `#HT-${maxExisting + 1}`;
-}
-
-export function validateCheckoutForm(
-  form: CheckoutFormData
-): Partial<Record<keyof CheckoutFormData, string>> {
-  const errors: Partial<Record<keyof CheckoutFormData, string>> = {};
-
-  if (!form.recipientName.trim() || form.recipientName.trim().length < 2) {
-    errors.recipientName = 'اكتب اسمك الكامل للتواصل عند التوصيل';
-  }
-
-  const normalizedPhone = form.phone.replace(/[\s-]/g, '');
-  if (!/^01[0125]\d{8}$/.test(normalizedPhone)) {
-    errors.phone = 'أدخل رقم موبايل مصري صحيح مكون من 11 رقم (يبدأ بـ 01)';
-  }
-
-  if (!form.district.trim()) {
-    errors.district = 'اختر المنطقة في أسوان';
-  }
-
-  if (!form.addressLine.trim() || form.addressLine.trim().length < 5) {
-    errors.addressLine = 'اكتب اسم الشارع ورقم العمارة أو الشقة';
-  }
-
-  if (form.paymentMethod === 'vodafone_cash' && form.walletNumber.trim()) {
-    const normWallet = form.walletNumber.replace(/[\s-]/g, '');
-    if (!/^01[0125]\d{8}$/.test(normWallet)) {
-      errors.walletNumber = 'رقم محفظة فودافون كاش غير صحيح';
-    }
-  }
-
-  return errors;
 }
 
 export function getPaymentMethodLabel(method: PaymentMethod): string {
